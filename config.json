@@ -1,5 +1,6 @@
 {
   "ai": {
+<<<<<<< HEAD
     "platform": "local",
     "model": "gpt-5.4",
     "api_key": "",
@@ -25,6 +26,11 @@
       "glm": ["glm-4-plus", "glm-4-air", "glm-4-flash"],
       "minimax": ["minimax-chat", "abab6.5-chat"]
     }
+=======
+    "platform": "google",
+    "model": "gemini-3-pro-preview",
+    "api_key": "AIzaSyCNqfB6cErVYkbmOGeTbmf1OQJo-ykpoUg"
+>>>>>>> d4b06ed (Initial commit)
   },
   "chart_periods": {
     "zodiac_trend": 200,
@@ -36,6 +42,7 @@
     "bayesian": 90,
     "lstm": 2113,
     "ai_raw_data": 300
+<<<<<<< HEAD
   },
   "system": {
     "signup_bonus_points": 20,
@@ -48,3 +55,7 @@
     "vip_monthly_fee": 20
   }
 }
+=======
+  }
+}
+>>>>>>> d4b06ed (Initial commit)

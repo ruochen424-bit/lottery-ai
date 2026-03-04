@@ -12,4 +12,8 @@ for index, line in enumerate(lines):
         new_lines.append(line)
 
 with open(r"F:\CODE\六合彩\modules\statistics_engine.py", "w", encoding="utf-8") as f:
+<<<<<<< HEAD
     f.writelines(new_lines)
+=======
+    f.writelines(new_lines)
+>>>>>>> d4b06ed (Initial commit)

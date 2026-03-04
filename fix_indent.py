@@ -15,4 +15,8 @@ for idx, lin in enumerate(orig):
         result_text.append(lin)
         
 with open("modules/statistics_engine.py", "w", encoding="utf-8") as f:
+<<<<<<< HEAD
     f.writelines(result_text)
+=======
+    f.writelines(result_text)
+>>>>>>> d4b06ed (Initial commit)

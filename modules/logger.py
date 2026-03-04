@@ -1,6 +1,9 @@
 import logging
 import os
+<<<<<<< HEAD
 import json
+=======
+>>>>>>> d4b06ed (Initial commit)
 from logging.handlers import RotatingFileHandler
 
 # 确保日志目录存在
@@ -11,6 +14,7 @@ os.makedirs(LOG_DIR, exist_ok=True)
 logger = logging.getLogger('lottery_app')
 logger.setLevel(logging.INFO)
 
+<<<<<<< HEAD
 class JsonFormatter(logging.Formatter):
     def format(self, record):
         log_record = {
@@ -26,6 +30,8 @@ class JsonFormatter(logging.Formatter):
             log_record["exc_info"] = self.formatException(record.exc_info)
         return json.dumps(log_record, ensure_ascii=False)
 
+=======
+>>>>>>> d4b06ed (Initial commit)
 # 如果还没有处理器，则添加（防止多次导入导致重复日志）
 if not logger.handlers:
     # 文件处理器 (按大小轮转，最大 10MB，保留 5 个备份)
@@ -35,9 +41,16 @@ if not logger.handlers:
         backupCount=5,
         encoding='utf-8'
     )
+<<<<<<< HEAD
     file_handler.setFormatter(JsonFormatter())
     
     # 控制台处理器 (控制台仍然保持易读文本格式)
+=======
+    file_formatter = logging.Formatter('%(asctime)s - %(name)s - %(levelname)s - %(message)s')
+    file_handler.setFormatter(file_formatter)
+    
+    # 控制台处理器
+>>>>>>> d4b06ed (Initial commit)
     console_handler = logging.StreamHandler()
     console_formatter = logging.Formatter('%(levelname)s: %(message)s')
     console_handler.setFormatter(console_formatter)
@@ -45,6 +58,7 @@ if not logger.handlers:
     logger.addHandler(file_handler)
     logger.addHandler(console_handler)
 
+<<<<<<< HEAD
 
 ai_error_logger = logging.getLogger('lottery_ai_errors')
 ai_error_logger.setLevel(logging.INFO)
@@ -66,5 +80,7 @@ def log_ai_failure(payload: dict):
     except Exception:
         ai_error_logger.error(str(payload))
 
+=======
+>>>>>>> d4b06ed (Initial commit)
 def get_logger():
     return logger

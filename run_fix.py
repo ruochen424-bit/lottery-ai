@@ -14,4 +14,8 @@ with open("modules/statistics_engine.py", "r", encoding="utf-8") as f:
             result_text.append(line)
             
 with open("modules/statistics_engine.py", "w", encoding="utf-8") as f:
+<<<<<<< HEAD
     f.writelines(result_text)
+=======
+    f.writelines(result_text)
+>>>>>>> d4b06ed (Initial commit)

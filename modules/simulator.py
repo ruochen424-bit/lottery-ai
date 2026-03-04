@@ -11,23 +11,37 @@ import secrets
 import json
 import urllib.request
 import ssl
+<<<<<<< HEAD
 import os
 from datetime import datetime
 from modules.data_processor import get_db_connection
 from modules.logger import get_logger
 from modules.constants import get_zodiac_mapping, get_color, RED_NUMS, BLUE_NUMS, GREEN_NUMS, ZODIAC_ORDER
 from collections import Counter, defaultdict
+=======
+from datetime import datetime
+from modules.data_processor import get_db_connection
+from modules.logger import get_logger
+from collections import Counter
+>>>>>>> d4b06ed (Initial commit)
 
 logger = get_logger()
 
 # 使用 secrets.SystemRandom 作为加密级随机数生成器
 _secure_random = secrets.SystemRandom()
 
+<<<<<<< HEAD
 # 默认启用 TLS 证书校验；仅在显式设置 INSECURE_SSL=1 时降级（不建议生产使用）
 ssl_context = ssl.create_default_context()
 if os.environ.get('INSECURE_SSL', '0') == '1':
     ssl_context.check_hostname = False
     ssl_context.verify_mode = ssl.CERT_NONE
+=======
+# 创建不验证证书的 SSL 上下文（解决部分环境 SSL 握手失败问题）
+ssl_context = ssl.create_default_context()
+ssl_context.check_hostname = False
+ssl_context.verify_mode = ssl.CERT_NONE
+>>>>>>> d4b06ed (Initial commit)
 
 def can_simulate_today(lottery_type: str = 'macaujc') -> bool:
     """
@@ -106,6 +120,7 @@ def can_simulate_today(lottery_type: str = 'macaujc') -> bool:
     return True
 
 
+<<<<<<< HEAD
 # get_zodiac_mapping 已迁移到 modules/constants.py，此处通过顶部 import 引入
 
 
@@ -187,6 +202,48 @@ def _build_markov_transition_weights(conn, lottery_type: str, z_map: dict = None
         rows = conn.execute(query, (lottery_type,)).fetchall()
     
     zodiac_order = ZODIAC_ORDER
+=======
+def get_zodiac_mapping(lottery_type: str = 'macaujc') -> dict:
+    """
+    2026年（马年）1-49 号码 -> 生肖 映射字典
+    直接硬编码，不依赖数据库的 zodiac 文本字段（避免繁简体不匹配）
+    返回: {number(int): zodiac(str)}
+    """
+    zodiac_nums = {
+        "马": [1, 13, 25, 37, 49],
+        "蛇": [2, 14, 26, 38],
+        "龙": [3, 15, 27, 39],
+        "兔": [4, 16, 28, 40],
+        "虎": [5, 17, 29, 41],
+        "牛": [6, 18, 30, 42],
+        "鼠": [7, 19, 31, 43],
+        "猪": [8, 20, 32, 44],
+        "狗": [9, 21, 33, 45],
+        "鸡": [10, 22, 34, 46],
+        "猴": [11, 23, 35, 47],
+        "羊": [12, 24, 36, 48],
+    }
+    mapping = {}
+    for zodiac_name, nums in zodiac_nums.items():
+        for n in nums:
+            mapping[n] = zodiac_name
+    return mapping
+
+
+def _build_markov_transition_weights(conn, lottery_type: str, z_map: dict, max_periods: int = 0) -> dict:
+    """
+    基于全量历史数据构建马尔可夫链状态转移矩阵。
+    统计相邻两期特码生肖的转移频次，结合当前最新特码生肖，推算其转移到下一个生肖的条件概率权重。
+    返回: {zodiac_name: weight_float}
+    """
+    # 按时间正序拉取全量或指定期数的特码数字
+    limit_clause = f"LIMIT {max_periods}" if max_periods > 0 else ""
+    query = f"SELECT special_num FROM (SELECT special_num, draw_date, draw_number FROM lottery_history WHERE lottery_type=? ORDER BY draw_date DESC, draw_number DESC {limit_clause}) ORDER BY draw_date ASC, draw_number ASC"
+    
+    rows = conn.execute(query, (lottery_type,)).fetchall()
+    
+    zodiac_order = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"]
+>>>>>>> d4b06ed (Initial commit)
     default_weights = {z: 1.0 for z in zodiac_order}
     if not rows or len(rows) < 2:
         return default_weights
@@ -246,18 +303,37 @@ def _build_color_markov_transition_weights(conn, lottery_type: str, max_periods:
     """
     构建特码波色（红、蓝、绿）的马尔可夫链状态转移权重。
     """
+<<<<<<< HEAD
     if max_periods > 0:
         query = "SELECT special_num FROM (SELECT special_num, draw_date, draw_number FROM lottery_history WHERE lottery_type=? ORDER BY draw_date DESC, draw_number DESC LIMIT ?) ORDER BY draw_date ASC, draw_number ASC"
         rows = conn.execute(query, (lottery_type, int(max_periods))).fetchall()
     else:
         query = "SELECT special_num FROM (SELECT special_num, draw_date, draw_number FROM lottery_history WHERE lottery_type=? ORDER BY draw_date DESC, draw_number DESC) ORDER BY draw_date ASC, draw_number ASC"
         rows = conn.execute(query, (lottery_type,)).fetchall()
+=======
+    limit_clause = f"LIMIT {max_periods}" if max_periods > 0 else ""
+    query = f"SELECT special_num FROM (SELECT special_num, draw_date, draw_number FROM lottery_history WHERE lottery_type=? ORDER BY draw_date DESC, draw_number DESC {limit_clause}) ORDER BY draw_date ASC, draw_number ASC"
+    rows = conn.execute(query, (lottery_type,)).fetchall()
+>>>>>>> d4b06ed (Initial commit)
     
     color_order = ["红波", "蓝波", "绿波"]
     default_weights = {c: 1.0 for c in color_order}
     if not rows or len(rows) < 2:
         return default_weights
 
+<<<<<<< HEAD
+=======
+    # 红蓝绿波色判断
+    def get_color(num):
+        red = {1, 2, 7, 8, 12, 13, 18, 19, 23, 24, 29, 30, 34, 35, 40, 45, 46}
+        blue = {3, 4, 9, 10, 14, 15, 20, 25, 26, 31, 36, 37, 41, 42, 47, 48}
+        green = {5, 6, 11, 16, 17, 21, 22, 27, 28, 32, 33, 38, 39, 43, 44, 49}
+        if num in red: return "红波"
+        if num in blue: return "蓝波"
+        if num in green: return "绿波"
+        return None
+
+>>>>>>> d4b06ed (Initial commit)
     # 初始化 3x3 转移矩阵
     transition_matrix = {c1: {c2: 0 for c2 in color_order} for c1 in color_order}
 
@@ -266,8 +342,13 @@ def _build_color_markov_transition_weights(conn, lottery_type: str, max_periods:
     for r in rows:
         try:
             num = int(r[0])
+<<<<<<< HEAD
             c = get_color(num)  # 来自 modules.constants
             if c and c != '未知':
+=======
+            c = get_color(num)
+            if c:
+>>>>>>> d4b06ed (Initial commit)
                 c_seq.append(c)
         except:
             pass
@@ -315,6 +396,7 @@ def _calculate_trend_weights(lottery_type: str = 'macaujc', dimensions: list = N
         dimensions = ['big_small', 'odd_even', 'zodiac', 'hot_cold', 'tail']
         
     from modules.config_manager import get_chart_periods
+<<<<<<< HEAD
     periods_cfg = get_chart_periods(lottery_type=lottery_type)
     
     conn = get_db_connection()
@@ -322,6 +404,15 @@ def _calculate_trend_weights(lottery_type: str = 'macaujc', dimensions: list = N
     # 获取最近 30 期计算复杂大小单双模式
     rows_30 = conn.execute(
         "SELECT special_num FROM lottery_history WHERE lottery_type=? ORDER BY draw_date DESC, draw_number DESC LIMIT 30",
+=======
+    periods_cfg = get_chart_periods()
+    
+    conn = get_db_connection()
+    
+    # 获取最近 10 期计算大小单双长龙
+    rows_10 = conn.execute(
+        "SELECT special_num FROM lottery_history WHERE lottery_type=? ORDER BY draw_date DESC, draw_number DESC LIMIT 10",
+>>>>>>> d4b06ed (Initial commit)
         (lottery_type,)
     ).fetchall()
     
@@ -334,6 +425,7 @@ def _calculate_trend_weights(lottery_type: str = 'macaujc', dimensions: list = N
     
     # 额外的 DB 连接用于新维度查询
     conn_extra = get_db_connection()
+<<<<<<< HEAD
 
     def _safe_int(value, default):
         try:
@@ -341,6 +433,8 @@ def _calculate_trend_weights(lottery_type: str = 'macaujc', dimensions: list = N
             return iv if iv > 0 else int(default)
         except Exception:
             return int(default)
+=======
+>>>>>>> d4b06ed (Initial commit)
     
     weight_cfg = {
         'big_weight': 1.0, 'small_weight': 1.0, 
@@ -350,15 +444,25 @@ def _calculate_trend_weights(lottery_type: str = 'macaujc', dimensions: list = N
         'tail_weights': {}       # {尾数: 权重}
     }
     
+<<<<<<< HEAD
     if rows_30:
         special_nums = [r[0] for r in rows_30]
+=======
+    if rows_10:
+        special_nums = [r[0] for r in rows_10]
+>>>>>>> d4b06ed (Initial commit)
         consecutive_big, consecutive_small = 0, 0
         consecutive_odd, consecutive_even = 0, 0
         
         # 统计连大连小
+<<<<<<< HEAD
         bs_threshold = 5 if lottery_type == 'weilitsai' else 25
         for num in special_nums:
             if num >= bs_threshold:
+=======
+        for num in special_nums:
+            if num >= 25:
+>>>>>>> d4b06ed (Initial commit)
                 if consecutive_small > 0: break
                 consecutive_big += 1
             else:
@@ -374,6 +478,7 @@ def _calculate_trend_weights(lottery_type: str = 'macaujc', dimensions: list = N
                 if consecutive_odd > 0: break
                 consecutive_even += 1
                 
+<<<<<<< HEAD
         # ======== 新增：高级折线图模式识别 (1-2-1-2 / 天花板限制) ========
         def _analyze_advanced_pattern(nums, check_func, current_consecutive, opposing_consecutive):
             """
@@ -485,11 +590,72 @@ def _calculate_trend_weights(lottery_type: str = 'macaujc', dimensions: list = N
     # ====== 修改：马尔可夫链状态转移推演 ======
     if 'markov' in dimensions:
         z_map = get_zodiac_mapping(lottery_type) if lottery_type != 'weilitsai' else None
+=======
+        # ======== 新增：识别交替单跳 (大-小-大-小 或 单-双-单-双) ========
+        def _get_alternating_jumps(nums, check_func):
+            """计算单跳(一十一负)的连续次数。check_func返回bool"""
+            jumps = 0
+            if len(nums) < 2: return 0
+            
+            # 从最近一期往前看，必须是 A-B-A-B 形式才算单跳
+            current_state = check_func(nums[0])
+            for i in range(1, len(nums)):
+                prev_state = check_func(nums[i])
+                if current_state != prev_state:
+                    jumps += 1
+                    current_state = prev_state
+                else:
+                    # 只要出现连庄（非交替），单跳就此断掉
+                    break
+            return jumps
+            
+        bs_jumps = _get_alternating_jumps(special_nums, lambda n: n >= 25)
+        oe_jumps = _get_alternating_jumps(special_nums, lambda n: n % 2 != 0)
+                
+        # 均值回归策略（强化版）：连出补偿与单跳防跳补偿
+        def _get_regression_weight(consecutive_count, is_alternating_jump=False, jumps_count=0):
+            # 基础连出断龙补偿
+            weight = 1.0
+            if consecutive_count <= 2:
+                weight = 1.0 + (consecutive_count * 0.2)
+            elif consecutive_count == 3:
+                weight = 2.5
+            elif consecutive_count >= 4:
+                weight = 4.0 + (consecutive_count - 4) * 1.5
+                
+            # 若处于高频单跳状态（例如：大小大大，已经跳了3次或以上）
+            # 则"防跳"权重猛增（即押注它会连庄，打断交替）
+            if is_alternating_jump and jumps_count >= 3:
+                # jumps_count 越大，越倾向于它停止跳。
+                # 由于这是应用在"上期开出属性"上的方法：
+                # 假设上期大，如果防跳，那这期必定也是大（连庄打断）。
+                # 所以我们给予上期同样属性一个成倍放大的权重。
+                return weight + (jumps_count * 1.0)
+                
+            return weight
+                
+        if 'big_small' in dimensions:
+            last_is_big = special_nums[0] >= 25 if special_nums else False
+            # 对于【大】的权重：
+            # 若长龙连小，大应该爆发；若正在单跳且前一期是【大】，大也应该爆发（防跳即连庄）。
+            weight_cfg['big_weight'] = _get_regression_weight(consecutive_small, last_is_big, bs_jumps)
+            weight_cfg['small_weight'] = _get_regression_weight(consecutive_big, not last_is_big, bs_jumps)
+            
+        if 'odd_even' in dimensions:
+            last_is_odd = special_nums[0] % 2 != 0 if special_nums else False
+            weight_cfg['odd_weight'] = _get_regression_weight(consecutive_even, last_is_odd, oe_jumps)
+            weight_cfg['even_weight'] = _get_regression_weight(consecutive_odd, not last_is_odd, oe_jumps)
+
+    # ====== 修改：生肖马尔可夫链状态转移推演 ======
+    if 'markov' in dimensions:
+        z_map = get_zodiac_mapping(lottery_type)
+>>>>>>> d4b06ed (Initial commit)
         markov_p = periods_cfg.get('markov', 0)
         weight_cfg['zodiac_weights'] = _build_markov_transition_weights(conn_extra, lottery_type, z_map, markov_p)
 
     # ====== 修改：冷热频率完全特码化 ======
     if 'hot_cold' in dimensions:
+<<<<<<< HEAD
         hc_p = _safe_int(periods_cfg.get('hot_cold', 100), 100)
         
         if lottery_type == 'weilitsai':
@@ -701,17 +867,113 @@ def _calculate_trend_weights(lottery_type: str = 'macaujc', dimensions: list = N
                     weight_cfg['color_weights']['蓝'] *= color_momentum_boosts.get('blue', 1.0)
                 if '绿' in weight_cfg['color_weights']: 
                     weight_cfg['color_weights']['绿'] *= color_momentum_boosts.get('green', 1.0)
+=======
+        hc_p = periods_cfg.get('hot_cold', 100)
+        rows_hc = conn_extra.execute(
+            f"SELECT special_num FROM lottery_history WHERE lottery_type=? ORDER BY draw_date DESC, draw_number DESC LIMIT {hc_p}",
+            (lottery_type,)
+        ).fetchall()
+        if rows_hc:
+            num_freq = Counter()
+            for row in rows_hc:
+                n = row[0]
+                if 1 <= n <= 49:
+                    num_freq[n] += 1
+            avg_freq = sum(num_freq.values()) / 49 if num_freq else 1
+            for n in range(1, 50):
+                f = num_freq.get(n, 0)
+                # 均值回归：冷号加权，热号轻微加权
+                if avg_freq > 0:
+                    ratio = f / avg_freq
+                    if ratio < 0.5:
+                        weight_cfg['hot_cold_weights'][n] = 1.6  # 极冷号大幅提权
+                    elif ratio < 0.8:
+                        weight_cfg['hot_cold_weights'][n] = 1.3  # 冷号适度提权
+                    elif ratio > 1.5:
+                        weight_cfg['hot_cold_weights'][n] = 0.85 # 极热号轻微降权
+                    else:
+                        weight_cfg['hot_cold_weights'][n] = 1.0 + (ratio - 1) * 0.15
+
+    # ====== 新增：尾数分布加权 ======
+    if 'tail' in dimensions:
+        tail_p = periods_cfg.get('tail', 50)
+        rows_tail = conn_extra.execute(
+            f"SELECT special_num FROM lottery_history WHERE lottery_type=? ORDER BY draw_date DESC, draw_number DESC LIMIT {tail_p}",
+            (lottery_type,)
+        ).fetchall()
+        if rows_tail:
+            tail_freq = Counter()
+            for r in rows_tail:
+                tail_freq[r[0] % 10] += 1
+            avg_tail = sum(tail_freq.values()) / 10 if tail_freq else 1
+            for tail in range(10):
+                f = tail_freq.get(tail, 0)
+                if avg_tail > 0:
+                    ratio = f / avg_tail
+                    if ratio < 0.6:
+                        weight_cfg['tail_weights'][tail] = 1.4
+                    elif ratio > 1.4:
+                        weight_cfg['tail_weights'][tail] = 0.85
+                    else:
+                        weight_cfg['tail_weights'][tail] = 1.0
+
+    # ====== 新增：深层算法 (连涨拐点, 贝叶斯与 LSTM, 波色极值) 直接调用 engine.py 免得重复写 ======
+    if any(k in dimensions for k in ('bayesian', 'lstm', 'consecutive', 'color')):
+        import pandas as pd
+        from modules.statistics_engine import bayesian_inference, lstm_simulation, zodiac_momentum_analysis, color_hot_cold_analysis, get_zodiac_mapping as ge_z
+        z_map_local = ge_z(lottery_type)
+        df_all = pd.read_sql_query(f"SELECT special_num FROM lottery_history WHERE lottery_type='{lottery_type}' ORDER BY draw_date DESC, draw_number DESC LIMIT 200", conn_extra)
+        
+        if 'bayesian' in dimensions:
+            b_data = bayesian_inference(df_all, z_map_local, periods_cfg.get('bayesian', 100))
+            # b_data: [{'zodiac': '鼠', 'posterior': 35.6}, ...]
+            # 取极大值归一化，基础权重为1.0
+            max_p = max([d['posterior'] for d in b_data]) if b_data else 1
+            weight_cfg['bayesian_weights'] = {d['zodiac']: 1.0 + (d['posterior'] / max_p)*0.8 for d in b_data} if max_p > 0 else {}
+            
+        if 'lstm' in dimensions:
+            l_data = lstm_simulation(df_all, z_map_local, periods_cfg.get('lstm', 100))
+            # score 0-100
+            weight_cfg['lstm_weights'] = {d['zodiac']: 0.5 + (d['score']/100)*1.0 for d in l_data}
+            
+        if 'consecutive' in dimensions:
+            c_data = zodiac_momentum_analysis(df_all, z_map_local)
+            rev_prob = c_data.get('reversal_probability', 0)
+            if rev_prob >= 50:
+                cw = {}
+                target_dir = c_data.get('reversal_target_direction', 'none')
+                z_order = c_data.get('zodiac_order', [])
+                current_y = c_data.get('current_y', -1)
+                if current_y != -1 and target_dir != 'none':
+                    for i, z in enumerate(z_order):
+                        if target_dir == 'down' and i < current_y:
+                            cw[z] = 1.0 + (rev_prob / 100.0) * 1.5
+                        elif target_dir == 'up' and i > current_y:
+                            cw[z] = 1.0 + (rev_prob / 100.0) * 1.5
+                weight_cfg['consecutive_weights'] = cw
+
+        if 'color' in dimensions:
+            color_data = color_hot_cold_analysis(df_all, periods_cfg.get('hot_cold', 100))
+            # 极端度 0-100 转化为权重 (1.0 -> 2.5)
+            weight_cfg['color_weights'] = {d['color']: 1.0 + (d['extremity'] / 100.0) * 1.5 for d in color_data}
+>>>>>>> d4b06ed (Initial commit)
 
     conn_extra.close()
     return weight_cfg
 
 
+<<<<<<< HEAD
 def _weighted_random_number(weights_config: dict, z_map: dict, is_special: bool = False, exclude_nums: set = None, max_num: int = 49, extra_weights_multiplier: dict = None) -> int:
     """结合走势与生肖权重生成单个号码"""
     candidates = list(range(1, max_num + 1))
     if exclude_nums:
         candidates = [n for n in candidates if n not in exclude_nums]
         
+=======
+def _weighted_random_number(weights_config: dict, z_map: dict, is_special: bool = False) -> int:
+    """结合走势与生肖权重生成单个号码（1-49）"""
+    candidates = list(range(1, 50))
+>>>>>>> d4b06ed (Initial commit)
     weights = []
     
     for num in candidates:
@@ -720,8 +982,12 @@ def _weighted_random_number(weights_config: dict, z_map: dict, is_special: bool 
         # 仅对特码应用基于特码统计的维度权重
         if is_special:
             # 叠加大小权
+<<<<<<< HEAD
             threshold = 5 if max_num == 8 else 25
             if num >= threshold:
+=======
+            if num >= 25:
+>>>>>>> d4b06ed (Initial commit)
                 w *= weights_config.get('big_weight', 1.0)
             else:
                 w *= weights_config.get('small_weight', 1.0)
@@ -733,6 +999,7 @@ def _weighted_random_number(weights_config: dict, z_map: dict, is_special: bool 
                 w *= weights_config.get('even_weight', 1.0)
                 
             # 叠加生肖权重 (马尔可夫链)
+<<<<<<< HEAD
             if max_num != 8:
                 z = z_map.get(num)
                 if z and z in weights_config.get('zodiac_weights', {}):
@@ -749,6 +1016,23 @@ def _weighted_random_number(weights_config: dict, z_map: dict, is_special: bool 
                 # 叠加路单拐点生肖权重
                 if z and z in weights_config.get('consecutive_weights', {}):
                     w *= weights_config['consecutive_weights'][z]
+=======
+            z = z_map.get(num)
+            if z and z in weights_config.get('zodiac_weights', {}):
+                w *= weights_config['zodiac_weights'][z]
+                
+            # 叠加贝叶斯生肖权重
+            if z and z in weights_config.get('bayesian_weights', {}):
+                w *= weights_config['bayesian_weights'][z]
+                
+            # 叠加 LSTM 生肖权重
+            if z and z in weights_config.get('lstm_weights', {}):
+                w *= weights_config['lstm_weights'][z]
+                
+            # 叠加路单拐点生肖权重
+            if z and z in weights_config.get('consecutive_weights', {}):
+                w *= weights_config['consecutive_weights'][z]
+>>>>>>> d4b06ed (Initial commit)
             
             # 叠加尾数权重
             tail = num % 10
@@ -756,6 +1040,7 @@ def _weighted_random_number(weights_config: dict, z_map: dict, is_special: bool 
                 w *= weights_config['tail_weights'][tail]
                 
             # 叠加波色权重
+<<<<<<< HEAD
             if max_num != 8 and 'color_weights' in weights_config:
                 color = get_color(num)  # 来自 modules.constants
                 if color and color != '未知' and color in weights_config['color_weights']:
@@ -803,12 +1088,29 @@ def _weighted_random_number(weights_config: dict, z_map: dict, is_special: bool 
             
         if extra_weights_multiplier and num in extra_weights_multiplier:
             w *= extra_weights_multiplier[num]
+=======
+            if 'color_weights' in weights_config:
+                color = None
+                red = {1, 2, 7, 8, 12, 13, 18, 19, 23, 24, 29, 30, 34, 35, 40, 45, 46}
+                blue = {3, 4, 9, 10, 14, 15, 20, 25, 26, 31, 36, 37, 41, 42, 47, 48}
+                green = {5, 6, 11, 16, 17, 21, 22, 27, 28, 32, 33, 38, 39, 43, 44, 49}
+                if num in red: color = '红波'
+                elif num in blue: color = '蓝波'
+                elif num in green: color = '绿波'
+                if color and color in weights_config['color_weights']:
+                    w *= weights_config['color_weights'][color]
+                
+        # 冷热权重（现在变为仅针对特码有效）
+        if is_special and num in weights_config.get('hot_cold_weights', {}):
+            w *= weights_config['hot_cold_weights'][num]
+>>>>>>> d4b06ed (Initial commit)
             
         weights.append(w)
         
     return _secure_random.choices(candidates, weights=weights, k=1)[0]
 
 
+<<<<<<< HEAD
 def build_cooccurrence_matrix(df, max_num: int, cols: list) -> dict:
     import numpy as np
 
@@ -830,11 +1132,14 @@ def build_cooccurrence_matrix(df, max_num: int, cols: list) -> dict:
     return matrix
 
 
+=======
+>>>>>>> d4b06ed (Initial commit)
 def simulate_single(lottery_type: str = 'macaujc', dimensions: list = None) -> dict:
     """
     带智能趋势及多维加权的模拟开奖
     dimensions: 启用的加权维度列表
     """
+<<<<<<< HEAD
     import pandas as pd
     from modules.statistics_engine import calculate_omission_thresholds
     from modules.data_processor import load_data, clean_data
@@ -1029,6 +1334,26 @@ def simulate_single(lottery_type: str = 'macaujc', dimensions: list = None) -> d
         'zodiacs': [z_map.get(n, '') for n in numbers] if lottery_type != 'weilitsai' else [],
         'special_num': special_num,
         'special_zodiac': z_map.get(special_num, '') if lottery_type != 'weilitsai' else ''
+=======
+    weights_config = _calculate_trend_weights(lottery_type, dimensions)
+    z_map = get_zodiac_mapping(lottery_type)
+    
+    numbers_set = set()
+    while len(numbers_set) < 6:
+        # 正码不仅应用冷热权重，还要确保不重复（在实际开奖中，同一期正码不重复）
+        num = _weighted_random_number(weights_config, z_map, is_special=False)
+        numbers_set.add(num)
+        
+    numbers = sorted(list(numbers_set))
+    # 特码应用全部维度权重
+    special_num = _weighted_random_number(weights_config, z_map, is_special=True)
+    
+    return {
+        'numbers': numbers,
+        'zodiacs': [z_map[n] for n in numbers],
+        'special_num': special_num,
+        'special_zodiac': z_map[special_num]
+>>>>>>> d4b06ed (Initial commit)
     }
 
 
@@ -1042,11 +1367,31 @@ def simulate_batch(count: int = 10, lottery_type: str = 'macaujc', dimensions: l
     
     draws = []
     
+<<<<<<< HEAD
     for _ in range(count):
         # We now reuse the intelligent simulate_single to benefit from constraints & clustering
         result = simulate_single(lottery_type, dimensions)
         draws.append(result)
 
+=======
+    weights_config = _calculate_trend_weights(lottery_type, dimensions)
+    z_map = get_zodiac_mapping(lottery_type)
+    
+    for _ in range(count):
+        numbers_set = set()
+        while len(numbers_set) < 6:
+            numbers_set.add(_weighted_random_number(weights_config, z_map, is_special=False))
+            
+        numbers = sorted(list(numbers_set))
+        special_num = _weighted_random_number(weights_config, z_map, is_special=True)
+        
+        draws.append({
+            'numbers': numbers,
+            'zodiacs': [z_map[n] for n in numbers],
+            'special_num': special_num,
+            'special_zodiac': z_map[special_num]
+        })
+>>>>>>> d4b06ed (Initial commit)
         
     # 统计分析
     all_numbers = []
@@ -1064,6 +1409,7 @@ def simulate_batch(count: int = 10, lottery_type: str = 'macaujc', dimensions: l
         special_zodiacs.append(draw['special_zodiac'])
         
         # 统计大小单双
+<<<<<<< HEAD
         bs_split = 20 if lottery_type == 'weilitsai' else 25
         for num in draw['numbers']:
             if num % 2 != 0:
@@ -1074,6 +1420,17 @@ def simulate_batch(count: int = 10, lottery_type: str = 'macaujc', dimensions: l
                 big_count += 1
             else:
                 small_count += 1
+=======
+        if draw['special_num'] % 2 != 0:
+            odd_count += 1
+        else:
+            even_count += 1
+        
+        if draw['special_num'] >= 25:
+            big_count += 1
+        else:
+            small_count += 1
+>>>>>>> d4b06ed (Initial commit)
             
     number_counts = Counter(all_numbers)
     special_counts = Counter(special_nums)

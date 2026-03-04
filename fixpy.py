@@ -7,4 +7,8 @@ with open("modules/statistics_engine.py", "r", encoding="utf-8") as f:
         lines.append(line)
         
 with open("modules/statistics_engine.py", "w", encoding="utf-8") as f:
+<<<<<<< HEAD
     f.writelines(lines)
+=======
+    f.writelines(lines)
+>>>>>>> d4b06ed (Initial commit)

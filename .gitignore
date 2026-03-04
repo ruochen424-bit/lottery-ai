@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Environment
 .env
 .env.example
@@ -83,3 +84,18 @@ coverage.xml
 # Process run files
 .run/
 .test_venv/
+=======
+cat > .gitignore <<'EOF'
+.env
+.env.example
+__pycache__/
+*.pyc
+logs/
+*.log
+data/*.db
+data/user_dbs/*.db
+browser_logs.json
+.DS_Store
+Thumbs.db
+EOF
+>>>>>>> d4b06ed (Initial commit)
